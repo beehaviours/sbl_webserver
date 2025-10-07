@@ -1,5 +1,6 @@
 const express = require('express');
 const { spawn } = require('child_process');
+const { spawnSync } = require('child_process');
 const app = express();
 const port = 3000;
 
@@ -28,7 +29,32 @@ app.get('/run', (req, res) => {
     res.setHeader('Connection', 'keep-alive');
 
     // Lancer le programme pour ce client
-    const prog = spawn('/usr/local/bin/sblv_export', [module, camera, start_date, start_time]);
+
+    const result = spawnSync('/usr/local/bin/sbl_find_video',
+	    [ module, camera, start_date, start_time], {encoding: 'utf-8'});
+
+    //console.log('stdout:', result.stdout);
+    //console.log('stderr:', result.stderr);
+    //console.log('status:', result.status);
+
+    if (result.status != 0 ) {
+	res.write('data: [ERROR] Fichier non trouvé\n\n');
+	res.end();
+	return res.send();
+    }
+
+    res.write('data: Fichier trouvé:\n\n');
+    res.write(`data: ${result.stdout}\n\n`);
+    res.write('data: Conversion en cours ... <br>\n\n');
+
+    let str = result.stdout ;
+    let input_file = str.replace(/\n/g, "");
+
+    let output_filename = `${module}_${camera}_${start_date}_${start_time}.mp4`
+    let output_file = `/beegfs/superbeelive_data/web_server/videos/${output_filename}`
+
+
+    const prog = spawn('/usr/local/bin/sblv_export', [input_file, output_file]);
     processes[clientId] = prog;
 
     prog.stdout.on('data', data => {
@@ -38,11 +64,12 @@ app.get('/run', (req, res) => {
 
     prog.stderr.on('data', data => {
 	let lines = data.toString().split('\n');
-        lines.forEach(line => res.write(`data: [ERROR] ${line}\n\n`));
+        lines.forEach(line => res.write(`data: ${line}\n\n`));
     });
 
     prog.on('close', code => {
         res.write(`data: Programme terminé avec le code ${code}\n\n`);
+        res.write(`data: <a href="/results/${output_filename}" download> FICHIER </a>\n\n`);
         res.end();
         delete processes[clientId];
     });
