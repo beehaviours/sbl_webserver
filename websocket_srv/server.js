@@ -15,14 +15,12 @@ let nextClientId = 1;
 const processes = {};
 
 app.get('/run', (req, res) => {
-    const { camera, module, start_date, start_time, stop_date, stop_time } = req.query;
+    const { camera, module, start_date, start_time } = req.query;
     
     if (!camera) return res.status(400).send('Paramètre camera manquant');
     if (!module) return res.status(400).send('Paramètre module manquant');
     if (!start_date) return res.status(400).send('Paramètre start_date manquant');
     if (!start_time) return res.status(400).send('Paramètre start_time manquant');
-    if (!stop_date) return res.status(400).send('Paramètre stop_date manquant');
-    if (!stop_time) return res.status(400).send('Paramètre stop_time manquant');
 
     const clientId = nextClientId++;
     res.setHeader('Content-Type', 'text/event-stream');
@@ -30,7 +28,7 @@ app.get('/run', (req, res) => {
     res.setHeader('Connection', 'keep-alive');
 
     // Lancer le programme pour ce client
-    const prog = spawn('/usr/local/bin/sblv_export', [module, camera, start_date, start_time, stop_date, stop_time]);
+    const prog = spawn('/usr/local/bin/sblv_export', [module, camera, start_date, start_time]);
     processes[clientId] = prog;
 
     prog.stdout.on('data', data => {

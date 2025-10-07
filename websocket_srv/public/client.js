@@ -6,17 +6,15 @@ document.getElementById('startBtn').onclick = () => {
     const module = document.getElementById('module').value;
     const startTime = document.getElementById('startTime').value;
     const startDate = document.getElementById('startDay').value;
-    const stopTime = document.getElementById('stopTime').value;
-    const stopDate = document.getElementById('stopDay').value;
 
-    if (!startTime || !stopTime) { alert('Choisissez les deux horaires'); return; }
+    if (!startTime) { alert('Choisissez l\'horaire'); return; }
 
     const output = document.getElementById('output');
     output.textContent = '';
     document.getElementById('startBtn').disabled = true;
     document.getElementById('stopBtn').disabled = false;
 
-    eventSource = new EventSource(`/download_video/run?module=${module}&camera=${camera}&start_date=${startDate}&start_time=${startTime}&stop_date=${stopDate}&stop_time=${stopTime}`);
+    eventSource = new EventSource(`/download_video/run?module=${module}&camera=${camera}&start_date=${startDate}&start_time=${startTime}`);
     eventSource.onmessage = (e) => {
         output.innerHTML += e.data + '</br>';
         output.scrollTop = output.scrollHeight;
